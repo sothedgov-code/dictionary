@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Urdu Dictionary</title>
+
+<style>
+:root{
+  --bg:#e9edf3;
+  --light:#ffffff;
+  --dark:#cfd6e2;
+  --primary:#4a5bdc;
+  --text:#2f3445;
+}
+
+body{
+  font-family:"Segoe UI", Tahoma, sans-serif;
+  font-size:13px;
+  background:var(--bg);
+  margin:0;
+  padding:25px;
+  color:var(--text);
+}
+
+h2{
+  text-align:center;
+  margin-bottom:18px;
+  color:var(--primary);
+  letter-spacing:.4px;
+}
+
+input{
+  width:50%;
+  padding:12px 14px;
+  margin:0 auto 20px;
+  display:block;
+  border:none;
+  border-radius:14px;
+  background:var(--bg);
+  outline:none;
+  box-shadow:
+    inset 4px 4px 8px var(--dark),
+    inset -4px -4px 8px var(--light);
+}
+
+/* TABLE WRAPPER FOR MOBILE SCROLL */
+.table-wrapper{
+  width:100%;
+  overflow-x:auto;
+}
+
+table{
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0;
+  display:none;
+  background:var(--bg);
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:
+    8px 8px 18px var(--dark),
+    -8px -8px 18px var(--light);
+}
+
+th, td{
+  padding:9px 6px;
+  text-align:center;
+}
+
+th{
+  font-weight:600;
+  color:var(--primary);
+}
+
+tbody tr:hover td{
+  background:#eef1f8;
+}
+
+#suggestions{
+  position:absolute;
+  width:50%;
+  left:25%;
+  background:var(--bg);
+  border-radius:14px;
+  display:none;
+  z-index:9999;
+  box-shadow:
+    8px 8px 18px var(--dark),
+    -8px -8px 18px var(--light);
+}
+
+#suggestions div{
+  padding:9px 12px;
+  cursor:pointer;
+}
+
+#suggestions div:hover{
+  background:#eef1f8;
+}
+
+td:nth-child(2){
+    font-size:16px;
+    direction:rtl;
+    text-align:right;
+    font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Segoe UI",sans-serif;
+}
+
+button{
+  padding:10px 18px;
+  margin:5px;
+  border:none;
+  border-radius:10px;
+  background:#4a5bdc;
+  color:white;
+  cursor:pointer;
+}
+
+button:hover{
+  opacity:.9;
+}
+
+
+#mainContent{
+  display:block;
+}
+
+/* MOBILE RESPONSIVE */
+@media (max-width:768px){
+
+  body{
+    padding:15px;
+  }
+
+  input{
+    width:90%;
+  }
+
+  #suggestions{
+    width:90%;
+    left:5%;
+  }
+
+  h2{
+    font-size:16px;
+  }
+
+  table{
+    font-size:12px;
+  }
+
+}
+
+</style>
+</head>
+
+<body oncontextmenu="return false">
+
+
+<!-- MAIN CONTENT -->
+<div id="mainContent">
+
+<h2>English → Urdu Dictionary</h2>
+
+<input type="text" id="searchInput"
+       placeholder="Search English Word or Urdu Meaning...">
+
+<div id="suggestions"></div>
+
+</div>
+
+<div class="table-wrapper">
+<table id="dataTable">
+<thead>
+<tr>
+<th>English Word</th>
+<th>Urdu Meaning</th>
+<th>Definition</th>
+</tr>
+</thead>
+
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+
+<script>
+
+
+/* DATA */
+
+let data = [];
+const searchInput = document.getElementById('searchInput');
+const suggestions = document.getElementById('suggestions');
+const table = document.getElementById('dataTable');
+const tableBody = document.getElementById('tableBody');
+
+
+/* LOAD CSV */
+
+fetch('data.csv')
+.then(response => response.text())
+.then(text => {
+
+    const lines = text.trim().split('\n');
+
+    for (let i = 1; i < lines.length; i++) {
+
+        const cols = lines[i]
+            .split(',')
+            .map(v => v.trim());
+
+        if (cols.length < 3) continue;
+
+        const [
+    word,
+    meaning,
+    definition
+] = cols;
+
+data.push({
+    word,
+    meaning,
+    definition
+});
+
+    }
+
+});
+
+/* SEARCH */
+
+searchInput.addEventListener('input', function () {
+
+    const query = this.value.toLowerCase().trim();
+    searchInput.style.background = "";
+
+    suggestions.innerHTML = '';
+
+    if (!query) {
+
+        suggestions.style.display = 'none';
+        table.style.display = 'none';
+        return;
+
+    }
+
+    const matches = data.filter(item =>
+
+    (item.word || '').toLowerCase().includes(query) ||
+    (item.meaning || '').toLowerCase().includes(query)
+
+);
+
+    if (!matches.length) {
+
+        suggestions.style.display = 'none';
+        table.style.display = 'none';
+        return;
+
+    }
+
+    matches.slice(0, 20).forEach(item => {
+
+        const div = document.createElement('div');
+
+        div.textContent =
+`${item.word} → ${item.meaning}`;
+
+        div.onclick = () => showRecord(item);
+
+        suggestions.appendChild(div);
+
+    });
+
+    suggestions.style.display = 'block';
+
+});
+
+/* SHOW WORD */
+
+function showRecord(item) {
+
+    suggestions.style.display = 'none';
+
+    searchInput.value = item.word;
+    searchInput.style.background = "#dff0d8";
+
+    tableBody.innerHTML = `
+<tr>
+    <td>${item.word}</td>
+    <td>${item.meaning}</td>
+    <td>${item.definition}</td>
+</tr>
+`;
+
+    table.style.display = 'table';
+
+}
+
+document.addEventListener("click", function(e){
+
+    if(
+        e.target !== searchInput &&
+        !suggestions.contains(e.target)
+    ){
+        suggestions.style.display = "none";
+    }
+
+});
+
+</script>
+</body>
+</html>
