@@ -203,21 +203,17 @@ fetch('data.csv')
 .then(response => response.text())
 .then(text => {
 
-    const lines = text.trim().split('\n');
+    const lines = text.trim().split(/\r?\n/);
 
     for (let i = 1; i < lines.length; i++) {
 
-        const cols = lines[i]
-            .split(',')
-            .map(v => v.trim());
+        const cols = lines[i].split(',');
 
-        if (cols.length < 3) continue;
+const word = cols[0]?.trim() || '';
+const meaning = cols[1]?.trim() || '';
+const definition = cols.slice(2).join(',').trim();
 
-        const [
-    word,
-    meaning,
-    definition
-] = cols;
+if (!word || !meaning) continue;
 
 data.push({
     word,
@@ -237,6 +233,7 @@ searchInput.addEventListener('input', function () {
     searchInput.style.background = "";
 
     suggestions.innerHTML = '';
+selectedIndex = -1;
 
     if (!query) {
 
@@ -252,28 +249,28 @@ searchInput.addEventListener('input', function () {
     (item.word || '').toLowerCase().includes(query) ||
     (item.meaning || '').toLowerCase().includes(query)
 
-);
+).slice(0, 20);
 
-    if (!currentMatches.length) {
+if (!currentMatches.length) {
 
-        suggestions.style.display = 'none';
-        table.style.display = 'none';
-        return;
+    suggestions.style.display = 'none';
+    table.style.display = 'none';
+    return;
 
-    }
+}
 
-    currentMatches.slice(0, 20).forEach(item => {
+currentMatches.forEach(item => {
 
-        const div = document.createElement('div');
+    const div = document.createElement('div');
 
-        div.textContent =
+    div.textContent =
 `${item.word} → ${item.meaning}`;
 
-        div.onclick = () => showRecord(item);
+    div.onclick = () => showRecord(item);
 
-        suggestions.appendChild(div);
+    suggestions.appendChild(div);
 
-    });
+});
 
     suggestions.style.display = 'block';
 
@@ -312,15 +309,20 @@ searchInput.addEventListener('keydown', function(e){
 
     else if(e.key === 'Enter'){
 
-        e.preventDefault();
+    e.preventDefault();
 
-        if(selectedIndex >= 0){
+    if(selectedIndex >= 0){
 
-            showRecord(currentMatches[selectedIndex]);
-
-        }
+        showRecord(currentMatches[selectedIndex]);
 
     }
+    else if(currentMatches.length){
+
+        showRecord(currentMatches[0]);
+
+    }
+
+}
 
 });
 
@@ -342,6 +344,7 @@ searchInput.addEventListener('keydown', function(e){
 
 function showRecord(item) {
 selectedIndex = -1;
+  currentMatches = [];
     suggestions.style.display = 'none';
 
     searchInput.value = item.word;
