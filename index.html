@@ -189,6 +189,8 @@ button:hover{
 /* DATA */
 
 let data = [];
+let selectedIndex = -1;
+let currentMatches = [];
 const searchInput = document.getElementById('searchInput');
 const suggestions = document.getElementById('suggestions');
 const table = document.getElementById('dataTable');
@@ -244,14 +246,15 @@ searchInput.addEventListener('input', function () {
 
     }
 
-    const matches = data.filter(item =>
+    
+    currentMatches = data.filter(item =>
 
     (item.word || '').toLowerCase().includes(query) ||
     (item.meaning || '').toLowerCase().includes(query)
 
 );
 
-    if (!matches.length) {
+    if (!currentMatches.length) {
 
         suggestions.style.display = 'none';
         table.style.display = 'none';
@@ -259,7 +262,7 @@ searchInput.addEventListener('input', function () {
 
     }
 
-    matches.slice(0, 20).forEach(item => {
+    currentMatches.slice(0, 20).forEach(item => {
 
         const div = document.createElement('div');
 
@@ -275,11 +278,70 @@ searchInput.addEventListener('input', function () {
     suggestions.style.display = 'block';
 
 });
+searchInput.addEventListener('keydown', function(e){
 
+    const items = suggestions.querySelectorAll('div');
+
+    if(!items.length) return;
+
+    if(e.key === 'ArrowDown'){
+
+        e.preventDefault();
+
+        selectedIndex++;
+
+        if(selectedIndex >= items.length)
+            selectedIndex = 0;
+
+        updateSelection(items);
+
+    }
+
+    else if(e.key === 'ArrowUp'){
+
+        e.preventDefault();
+
+        selectedIndex--;
+
+        if(selectedIndex < 0)
+            selectedIndex = items.length - 1;
+
+        updateSelection(items);
+
+    }
+
+    else if(e.key === 'Enter'){
+
+        e.preventDefault();
+
+        if(selectedIndex >= 0){
+
+            showRecord(currentMatches[selectedIndex]);
+
+        }
+
+    }
+
+});
+
+  function updateSelection(items){
+
+    items.forEach(item => {
+        item.style.background = '';
+    });
+
+    if(selectedIndex >= 0){
+
+        items[selectedIndex].style.background = '#d6defc';
+
+    }
+
+}
+  
 /* SHOW WORD */
 
 function showRecord(item) {
-
+selectedIndex = -1;
     suggestions.style.display = 'none';
 
     searchInput.value = item.word;
